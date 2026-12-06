@@ -23,6 +23,7 @@ template may contain these tokens:
     {{BESTSELLERS}}   the first four products (home page only)
     {{RELATED}}       four related-product cards (product page only)
     {{HALFWIGS}}      the half-wig grid, or a "coming soon" note (half-wigs page)
+    {{HOME_HALFWIGS}} the home page's Half Wigs section — empty when there are none
 
 plus any key from settings.json as {{key}} — e.g. {{whatsapp_number}}.
 
@@ -248,7 +249,7 @@ def halfwig_card(p, order):
     specs = "".join('\n              <li class="spec">%s</li>' % attr(x)
                     for x in (length and length + " length", weight) if x)
     name = str(p.get("name", "")).strip() or "Half Wig"
-    return """        <article class="product-card" data-reveal data-order="{order}">
+    return """        <article class="product-card" data-reveal data-category="half-wigs" data-price="{price}" data-rating="0" data-order="{order}">
           <div class="product-card__media">
             <img src="{img}" alt="{alt}" loading="lazy" width="900" height="1100">
           </div>
@@ -280,6 +281,34 @@ HALFWIGS_GRID = ('<div class="grid grid--4 products-grid" data-stagger="0.06">\n
                  if HALFWIGS else HALFWIGS_EMPTY)
 
 
+# The shop lists half wigs after the wigs, under their own filter chip.
+# Their `order` continues from the wigs' so "Featured" keeps them last.
+PRODUCT_GRID += "".join("\n\n" + halfwig_card(p, len(PRODUCTS) + i)
+                        for i, p in enumerate(HALFWIGS))
+
+# The home page section shows up to four and links to the full page. With
+# none added, the section is left out entirely rather than shown empty.
+HOME_HALFWIGS = ("""  <!-- ============ Half Wigs ============ -->
+  <section class="section" id="half-wigs" aria-labelledby="halfwigs-title">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow" data-reveal="fade">Half wigs</span>
+        <h2 id="halfwigs-title" data-reveal>Your Hair, Effortlessly Extended</h2>
+        <p data-reveal data-delay="0.1">Half wigs blend with your own hair at the front for a natural finish — minimal leave-out, quick to wear.</p>
+      </div>
+
+      <div class="grid grid--4 products-grid" data-stagger="0.08">
+%s
+      </div>
+
+      <div class="stack-cta stack-cta--center" style="margin-top:3.25rem" data-reveal>
+        <a class="btn btn--outline btn--lg" href="half-wigs.html">View all half wigs</a>
+      </div>
+    </div>
+  </section>
+""" % "\n\n".join(halfwig_card(p, i) for i, p in enumerate(HALFWIGS[:4]))) if HALFWIGS else ""
+
+
 def related_grid(current):
     """Four other pieces — never the one being viewed."""
     others = [p for p in PRODUCTS if p["slug"] != current["slug"]][:4]
@@ -293,6 +322,7 @@ with open(os.path.join(TPL, "index.template.html")) as fh:
     index = fh.read()
 index = apply_settings(index)
 index = index.replace("{{BESTSELLERS}}", BESTSELLERS_GRID)
+index = index.replace("{{HOME_HALFWIGS}}", HOME_HALFWIGS)
 index = stamp_assets(index)
 with open(os.path.join(ROOT, "index.html"), "w") as fh:
     fh.write(index)
