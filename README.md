@@ -132,6 +132,14 @@ price is refused at checkout rather than sold for ₦0.
 Until the first one is added, the page shows a "New half wigs are on their way"
 note with a WhatsApp button, so the menu link never leads to an empty page.
 
+They also appear in two other places, both automatically:
+
+- **Home page** — a Half Wigs section under Best Sellers showing the first four
+  (by position), with a "View all half wigs" button. Left out entirely while there
+  are none.
+- **Shop page** — at the end of the full collection, with a **Half Wigs** filter
+  chip. `shop.html#half-wigs` links straight to that filter.
+
 ### The hero slideshow
 
 The hero crossfades through four photos, `hero-1.jpg` to `hero-4.jpg`, changing every
