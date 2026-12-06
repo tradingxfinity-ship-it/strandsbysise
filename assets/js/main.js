@@ -436,13 +436,18 @@
     Promise.all([
       fetch("data/shipping.json").then(function (r) { return r.json(); }),
       Promise.all(cart.map(function (l) {
-        return fetch("data/products/" + l.id + ".json")
+        /* Wigs are data/products/<slug>.json; half wigs carry their folder
+           in the id ("halfwigs/<slug>"). */
+        var file = l.id.indexOf("/") >= 0 ? "data/" + l.id : "data/products/" + l.id;
+        return fetch(file + ".json")
           .then(function (r) { return r.ok ? r.json() : null; })
           .catch(function () { return null; });
       }))
     ]).then(function (out) {
       rules = out[0];
-      out[1].forEach(function (p) { if (p) weights[p.id] = Number(p.weight_kg) || 0.4; });
+      /* Keyed by the cart line's id (the filename slug), not the file's own
+         `id` field — those drift apart, and the server weighs by filename. */
+      out[1].forEach(function (p, i) { if (p) weights[cart[i].id] = Number(p.weight_kg) || 0.4; });
       renderDeliveryOptions();
       renderTotals();
     }).catch(function () {

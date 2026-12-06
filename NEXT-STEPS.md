@@ -37,6 +37,15 @@ Without this, orders arrive silently and only live in the Paystack dashboard.
 
 See README §8 → "Getting told when an order comes in".
 
+## 1c. Replace the sample half wig
+
+The Half Wigs page currently shows one placeholder, **Sample Half Wig** (a stand-in
+photo, ₦150,000) — and it can be bought, so replace it before sharing the page.
+In the admin panel → **Half Wigs** → open *Sample Half Wig* and change the photo,
+name, length, weight and price, or delete it once real ones are added with
+**New Half Wig**. Portrait photos (4:5) suit the cards best. If every half wig is
+deleted, the page falls back to a "coming soon" note.
+
 ## 2. Give Sise access to the admin panel — blocks her editing anything
 
 GitHub → this repo → Settings → Collaborators → add her with **Write**.

@@ -156,6 +156,67 @@ collections:
         min: 0
         default: 0
 
+  # ---------------------------------------------------------------- half wigs
+  # Kept apart from Products on purpose: a half wig only needs a photo, a
+  # name, a length, a weight and a price, so its form shows just those —
+  # no texture, closure, rating or ID to fill in. They appear on
+  # half-wigs.html and go through the same bag and checkout as wigs.
+  - name: halfwigs
+    label: Half Wigs
+    label_singular: Half Wig
+    folder: data/halfwigs
+    extension: json
+    format: json
+    create: true
+    delete: true
+    identifier_field: name
+    slug: '{{slug}}'
+    summary: '{{name}} — ₦{{price}}'
+    sortable_fields: [order, name, price]
+    description: >-
+      Half wigs, shown on their own Half Wigs page. Press + Half Wig to add
+      one; each needs a photo, a name and a price.
+    fields:
+      - name: image
+        label: Photo
+        widget: image
+        hint: Upload the photo shoppers will see.
+
+      - name: name
+        label: Product name
+        widget: string
+        hint: What shoppers see, e.g. Kinky Curly Half Wig.
+
+      - { name: length, label: Length, widget: string, hint: 'e.g. 16"' }
+      - { name: weight, label: Weight (g), widget: string, hint: "The wig's weight in grams, e.g. 180" }
+
+      - name: price
+        label: Price (₦)
+        widget: number
+        value_type: int
+        min: 0
+        hint: Numbers only — no commas or ₦ sign.
+
+      - name: order
+        label: Position on the page
+        widget: number
+        value_type: int
+        default: 100
+        required: false
+        hint: Lower numbers come first. Leave as is if the order doesn't matter.
+
+      - name: weight_kg
+        label: Shipping weight (kg)
+        widget: number
+        value_type: float
+        min: 0.1
+        step: 0.05
+        default: 0.4
+        required: false
+        hint: >-
+          Boxed weight, used to price international delivery. Leave the
+          default if unsure, but weigh one when you can.
+
   # ---------------------------------------------------------------- settings
   - name: settings
     label: Settings

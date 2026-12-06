@@ -5,6 +5,7 @@ Content lives in `data/`, not in code:
 
     data/settings.json   phone, WhatsApp, email, socials, announcement bar
     data/products/*.json one file per product
+    data/halfwigs/*.json one file per half wig (name, photo, length, weight, price)
 
 Both are plain files the admin panel at /admin edits and commits. Every
 page is generated from `templates/`, so nothing needs hand-editing to
@@ -21,6 +22,7 @@ template may contain these tokens:
     {{PRODUCTS}}      the full product grid (shop page only)
     {{BESTSELLERS}}   the first four products (home page only)
     {{RELATED}}       four related-product cards (product page only)
+    {{HALFWIGS}}      the half-wig grid, or a "coming soon" note (half-wigs page)
 
 plus any key from settings.json as {{key}} — e.g. {{whatsapp_number}}.
 
@@ -95,6 +97,30 @@ SETTINGS["announcement_html"] = re.sub(r"(₦[\d,]+)", r"<b>\1</b>", SETTINGS["a
 
 PRODUCTS = load_products()
 
+
+def load_halfwigs():
+    """Half wigs live in their own folder with a deliberately short form —
+    photo, name, length, weight, price. The folder only exists once Sise
+    adds the first one (git doesn't keep empty folders), so its absence
+    just means none yet. Their cart id is "halfwigs/<slug>", which can't
+    collide with a wig's slug and tells checkout which folder to read."""
+    folder = os.path.join(ROOT, "data", "halfwigs")
+    if not os.path.isdir(folder):
+        return []
+    items = []
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        with open(os.path.join(folder, name)) as fh:
+            p = json.load(fh)
+        p["slug"] = name[:-len(".json")]
+        p["cart_id"] = "halfwigs/" + p["slug"]
+        items.append(p)
+    return sorted(items, key=lambda p: (p.get("order", 9999), p.get("name", "")))
+
+
+HALFWIGS = load_halfwigs()
+
 # Human labels for the collection a product belongs to (its `cat`).
 CAT_LABELS = {
     "wavy": "Wavy", "bouncy": "Bouncy", "bonestraight": "Bonestraight",
@@ -121,12 +147,12 @@ def stars(rating):
     return "★" * full + "☆" * (5 - full)
 
 
-def weight_display(p):
+def weight_display(p, field="density"):
     """The wig's weight in grams, kept in the `density` field (relabelled to
-    Weight (g) in the panel — see admin/config.yml). Normalises whatever was
-    typed — "300", "300g", "300 g" — to a tidy "300g"; anything with no
-    number falls through unchanged."""
-    v = str(p.get("density", "")).strip()
+    Weight (g) in the panel — see admin/config.yml); half wigs call it
+    `weight`. Normalises whatever was typed — "300", "300g", "300 g" — to a
+    tidy "300g"; anything with no number falls through unchanged."""
+    v = str(p.get(field, "")).strip()
     if not v:
         return ""
     m = re.match(r"(\d+(?:\.\d+)?)", v)
@@ -212,6 +238,48 @@ PRODUCT_GRID = "\n\n".join(product_card(p, i) for i, p in enumerate(PRODUCTS))
 BESTSELLERS_GRID = "\n\n".join(product_card(p, i) for i, p in enumerate(PRODUCTS[:4]))
 
 
+def halfwig_card(p, order):
+    """A half wig shows only what Sise lists for it: photo, name, length,
+    weight and price. No rating, texture or product page."""
+    img = (p.get("image") or "").lstrip("/")
+    weight = weight_display(p, "weight")
+    length = str(p.get("length", "")).strip()
+    meta = " · ".join(x for x in ("Half wig", length, weight) if x)
+    specs = "".join('\n              <li class="spec">%s</li>' % attr(x)
+                    for x in (length and length + " length", weight) if x)
+    name = str(p.get("name", "")).strip() or "Half Wig"
+    return """        <article class="product-card" data-reveal data-order="{order}">
+          <div class="product-card__media">
+            <img src="{img}" alt="{alt}" loading="lazy" width="900" height="1100">
+          </div>
+          <div class="product-card__body">
+            <h3 class="product-card__name">{name}</h3>
+            <ul class="spec-list">{specs}
+            </ul>
+            <div class="product-card__foot">
+              <span class="price">{price_f}</span>
+              <button class="btn btn--dark btn--sm" data-add-to-cart data-id="{cid}" data-name="{name}"
+                      data-price="{price}" data-image="{img}" data-meta="{meta}">Add to Cart</button>
+            </div>
+          </div>
+        </article>""".format(
+        order=order, img=attr(img), name=attr(name), specs=specs,
+        alt=attr(name if "half wig" in name.lower() else name + " half wig"),
+        price_f=naira(p.get("price", 0)), cid=attr(p["cart_id"]),
+        price=attr(p.get("price", 0)), meta=attr(meta))
+
+
+HALFWIGS_EMPTY = """        <div class="halfwigs-empty" data-reveal>
+          <h2>New half wigs are on their way</h2>
+          <p>Our first pieces are being finished now. Message us and we'll tell you the moment they land.</p>
+          <a class="btn btn--gold" href="https://wa.me/{{whatsapp_number}}" target="_blank" rel="noopener">Ask on WhatsApp</a>
+        </div>"""
+
+HALFWIGS_GRID = ('<div class="grid grid--4 products-grid" data-stagger="0.06">\n%s\n      </div>'
+                 % "\n\n".join(halfwig_card(p, i) for i, p in enumerate(HALFWIGS))
+                 if HALFWIGS else HALFWIGS_EMPTY)
+
+
 def related_grid(current):
     """Four other pieces — never the one being viewed."""
     others = [p for p in PRODUCTS if p["slug"] != current["slug"]][:4]
@@ -261,6 +329,7 @@ def finish(page, fname):
 NAV_TARGETS = {
     "shop.html": "shop.html",
     "contact.html": "contact.html",
+    "half-wigs.html": "half-wigs.html",
 }
 
 built = []
@@ -278,6 +347,9 @@ for fname in sorted(os.listdir(TPL)):
     page = page.replace("{{HEADER}}", header_for(NAV_TARGETS.get(out_name)))
     page = page.replace("{{FOOTER}}", FOOTER)
     page = page.replace("{{PRODUCTS}}", PRODUCT_GRID)
+    # The empty-state note carries a {{whatsapp_number}}, so settings are
+    # applied again after it goes in.
+    page = apply_settings(page.replace("{{HALFWIGS}}", HALFWIGS_GRID))
     page = stamp_assets(finish(page, fname))
 
     with open(os.path.join(ROOT, out_name), "w") as fh:
@@ -389,3 +461,4 @@ if PRODUCTS:
 
 print("Built: index.html, " + ", ".join(built))
 print("Product pages: %d (+ product.html fallback)" % len(product_pages))
+print("Half wigs: %d" % len(HALFWIGS))
