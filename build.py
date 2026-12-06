@@ -74,6 +74,20 @@ def load(name):
         return json.load(fh)
 
 
+def sort_key(p):
+    """Position first, then name. The panel saves a cleared optional number
+    as "" or null, and a mix of those with real numbers can't be sorted —
+    which would fail the build and stop every later edit publishing. So
+    anything that isn't a number simply goes to the end."""
+    order = p.get("order")
+    if isinstance(order, bool) or not isinstance(order, (int, float)):
+        try:
+            order = float(str(order).strip())
+        except ValueError:
+            order = 9999
+    return (order, str(p.get("name") or ""))
+
+
 def load_products():
     """One JSON file per product. The filename (without .json) is the
     product's stable slug — see the module docstring for why the `id`
@@ -88,7 +102,7 @@ def load_products():
             p = json.load(fh)
         p["slug"] = name[:-len(".json")]
         items.append(p)
-    return sorted(items, key=lambda p: (p.get("order", 9999), p.get("name", "")))
+    return sorted(items, key=sort_key)
 
 
 SETTINGS = dict(load("settings.json"))
@@ -117,7 +131,7 @@ def load_halfwigs():
         p["slug"] = name[:-len(".json")]
         p["cart_id"] = "halfwigs/" + p["slug"]
         items.append(p)
-    return sorted(items, key=lambda p: (p.get("order", 9999), p.get("name", "")))
+    return sorted(items, key=sort_key)
 
 
 HALFWIGS = load_halfwigs()
