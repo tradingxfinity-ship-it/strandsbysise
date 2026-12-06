@@ -16,6 +16,7 @@ index.html          Home — hero, collections, best sellers, custom unit
                     Hair Bank
 shop.html           Full collection with texture filters and sorting
 product.html        Product detail — gallery, options, reviews, related
+half-wigs.html      Half wigs — photo, name, length, weight, price, Add to Cart
 contact.html        Contact form, direct channels, hours, map slot
 
 assets/css/styles.css   The whole design system (one file, sectioned + commented)
@@ -28,6 +29,7 @@ api/                Sign-in handlers for the panel (no secrets in here)
 
 data/settings.json  Phone, WhatsApp, email, socials, announcement bar
 data/products/      One JSON file per product
+data/halfwigs/      One JSON file per half wig (created by the first one added)
 data/shipping.json  Delivery options and the international rate table
 templates/          Editable sources for every page
 build.py            Rebuilds every page from data/ + templates/ (see §4)
@@ -113,6 +115,22 @@ Save, run `python3 build.py`, and the product appears on the shop page and in th
 
 Its photo should be saved as `assets/img/product-<id>-1.jpg`. The product detail page
 uses images `-1` through `-4` for its gallery.
+
+### Half wigs
+
+Half wigs have their own page, **Half Wigs** in the menu (`half-wigs.html`), and
+their own section in the admin panel — **Half Wigs → New Half Wig**. The form is
+deliberately short: photo, product name, length, weight (g) and price, plus an
+optional position and a shipping weight that defaults to 0.4kg.
+
+Each one is saved as `data/halfwigs/<name>.json`. They show as simple cards — no
+rating, texture or product page — and go through the same bag and Paystack
+checkout as wigs. In the bag their id is `halfwigs/<slug>`, which is how
+`/api/checkout` knows to price them from that folder. A half wig saved without a
+price is refused at checkout rather than sold for ₦0.
+
+Until the first one is added, the page shows a "New half wigs are on their way"
+note with a WhatsApp button, so the menu link never leads to an empty page.
 
 ### The hero slideshow
 

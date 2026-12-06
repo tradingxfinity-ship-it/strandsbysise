@@ -32,6 +32,20 @@ function loadCatalogue() {
     p.slug = slug;
     byId[slug] = p;
   }
+  /* Half wigs sit in their own folder and go in the bag as
+     "halfwigs/<slug>", so they can never collide with a wig's slug. The
+     folder only exists once the first half wig is added. */
+  const halfDir = path.join(process.cwd(), "data", "halfwigs");
+  if (fs.existsSync(halfDir)) {
+    for (const file of fs.readdirSync(halfDir)) {
+      if (!file.endsWith(".json")) continue;
+      const p = JSON.parse(fs.readFileSync(path.join(halfDir, file), "utf8"));
+      p.slug = "halfwigs/" + file.slice(0, -".json".length);
+      p.name = String(p.name || "").trim() || "Half Wig";
+      p.price = Number(p.price) || 0;
+      byId[p.slug] = p;
+    }
+  }
   return byId;
 }
 
@@ -88,7 +102,8 @@ export default async function handler(req, res) {
 
   for (const item of items) {
     const product = catalogue[item.id];
-    if (!product) {
+    /* A half wig saved without a price must not go through as free. */
+    if (!product || !(product.price > 0)) {
       res.status(400).json({ error: `"${item.id}" is no longer available.` });
       return;
     }
